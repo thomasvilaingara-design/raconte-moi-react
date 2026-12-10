@@ -2,6 +2,7 @@ import {SUPABASE_URL,SUPABASE_KEY,SOURCE} from "./config.js";
 const norm=t=>String(t||"").replace(/[’]/g,"'");
 const ageKey=a=>String(a||"").replace(/\s*ans$/,"");
 const durKey=d=>parseInt(d,10)||0;
+const FULL="select=id,slug,kind,title,theme,age_group,duration_min,notion,scenes,savais_tu,quiz,supports_name,published_at,style,thumb,heros,compagnon,perso,genre_heros";
 const LIGHT="id,title,theme,age_group,duration_min,genre_heros,thumb,heros";
 async function rest(q){
   const r=await fetch(SUPABASE_URL+"/rest/v1/stories?"+q,{headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY}});
@@ -34,7 +35,14 @@ export async function findCandidates(st){
 }
 export async function getRow(id){
   if(SOURCE==="preview"){return (await preview()).find(s=>s.id===id)||null}
-  const r=await rest("select=id,slug,title,theme,age_group,duration_min,notion,scenes,savais_tu,quiz,supports_name,published_at,style,thumb,heros,compagnon,perso,genre_heros&id=eq."+encodeURIComponent(id));
+  const r=await rest(""+FULL+"&id=eq."+encodeURIComponent(id));
+  return r[0]||null;
+}
+/* Histoire publique par son slug (lien de partage). Seules les histoires du catalogue publiées sont lisibles. */
+export async function getBySlug(slug){
+  if(!/^[a-z0-9-]{3,120}$/.test(slug||""))return null;
+  if(SOURCE==="preview"){return (await preview()).find(s=>s.slug===slug)||null}
+  const r=await rest(FULL+"&kind=eq.catalogue&status=eq.published&slug=eq."+encodeURIComponent(slug));
   return r[0]||null;
 }
 export async function getLight(ids){
@@ -58,7 +66,8 @@ export function prepareStory(row,{prenom,genre}){
   const sub=v=>JSON.parse(JSON.stringify(v==null?null:v).split("{prenom}").join(name));
   const r=sub({title:row.title,scenes:row.scenes,savais_tu:row.savais_tu,quiz:row.quiz,notion:row.notion,perso:row.perso});
   return {
-    id:row.id,createdAt:Date.now(),titre:r.title,theme:row.theme,
+    id:row.id,slug:row.slug||"",kind:row.kind||"catalogue",row,
+    defaultName:(row.heros&&row.heros.prenom_defaut)||"Lou",createdAt:Date.now(),titre:r.title,theme:row.theme,
     age:row.age_group+" ans",duree:row.duration_min+" minutes",prenom:name,genre,
     style:row.style||"gouache",notion:r.notion||"",perso:r.perso||"",
     heros:row.heros||null,compagnon:row.compagnon||null,

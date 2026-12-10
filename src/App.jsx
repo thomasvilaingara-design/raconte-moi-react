@@ -2,7 +2,8 @@ import React,{useState,useEffect,useRef,useCallback} from "react";
 import {THEMES,THEME_ART,AGES,DUREES,STEPS,KEYS,CHIPS,PHRASES,SHAPES,DECO,FALLBACK_SVG} from "./data.js";
 import {sceneSvg,svgUri,buildPdf,buildTxt,buildHtml,slug} from "./export.js";
 import {Kit} from "./kit.js";
-import {findCandidates,getRow,getLight,prepareStory} from "./catalog.js";
+import {findCandidates,getRow,getLight,prepareStory,getBySlug} from "./catalog.js";
+import {ShareDialog,readShareParams} from "./share.jsx";
 import {loadLib,addLib,delLib,loadSeen,markSeen} from "./store.js";
 
 const cleanName=s=>String(s||"").replace(/[^\p{L}\p{M}' \-]/gu,"").replace(/\s+/g," ").trim().slice(0,30);
@@ -38,6 +39,20 @@ export default function App(){
   const burgerRef=useRef(null),menuRef=useRef(null);
 
   useEffect(()=>{document.body.classList.toggle("welcome",view==="welcome")},[view]);
+  // Ouverture d'un lien de partage : ?histoire=<slug>&p=<prénom encodé>
+  useEffect(()=>{
+    const sp=readShareParams();if(!sp)return;
+    setView("wait");
+    (async()=>{
+      try{
+        const row=await getBySlug(sp.slug);
+        if(!row){setErr("Cette histoire n’est plus disponible.");setView("error");return}
+        const s=prepareStory(row,{prenom:sp.prenom,genre:"neutre"});s.key="shared-"+row.id;
+        setStory(s);setView("shared");top();
+      }catch(e){setErr("L’histoire n’a pas pu être chargée. Vérifie ta connexion et réessaie.");setView("error")}
+    })();
+  },[]);
+  const clearShare=()=>{if(location.search)history.replaceState(null,"",location.pathname)};
   useEffect(()=>{
     const k=e=>{if(e.key==="Escape"&&menu){setMenu(false);burgerRef.current&&burgerRef.current.focus()}};
     const c=e=>{if(menu&&menuRef.current&&!menuRef.current.contains(e.target)&&!burgerRef.current.contains(e.target))setMenu(false)};
@@ -45,15 +60,15 @@ export default function App(){
     return()=>{document.removeEventListener("keydown",k);document.removeEventListener("click",c)};
   },[menu]);
   useEffect(()=>{
-    if(view==="welcome"||view==="wait"||view==="story"||view==="error")setColors("#3B5BFF","#fff");
+    if(view==="welcome"||view==="wait"||view==="story"||view==="shared"||view==="error")setColors("#3B5BFF","#fff");
     else if(view==="library")setColors("#FF8A3D","#1B1A3F");
     else {const S=STEPS[step];setColors(S.bg,S.on)}
   },[view,step]);
 
   const top=()=>window.scrollTo(0,0);
-  const goHome=()=>{setMenu(false);if(busy.current)return;setSt(blank());setStory(null);setStep(0);setView("welcome");top()};
-  const goCreate=()=>{setMenu(false);if(busy.current)return;if(view!=="create"){setSt(blank());setStory(null);setStep(0);setDir("fwd");setView("create")}top()};
-  const goLibrary=()=>{setMenu(false);if(busy.current)return;setView("library");top()};
+  const goHome=()=>{setMenu(false);clearShare();if(busy.current)return;setSt(blank());setStory(null);setStep(0);setView("welcome");top()};
+  const goCreate=()=>{setMenu(false);clearShare();if(busy.current)return;if(view!=="create"){setSt(blank());setStory(null);setStep(0);setDir("fwd");setView("create")}top()};
+  const goLibrary=()=>{setMenu(false);clearShare();if(busy.current)return;setView("library");top()};
 
   async function generate(){
     if(busy.current)return;busy.current=true;setMenu(false);
@@ -114,6 +129,7 @@ export default function App(){
       {view==="wait"&&<Wait/>}
       {view==="error"&&<div className="wait"><h2>{err}</h2><button className="btn" type="button" onClick={()=>{setStep(0);setView("create")}}>Revenir au questionnaire</button></div>}
       {view==="story"&&story&&<Story s={story} onLib={goLibrary} onAgain={()=>{setStory(null);setSt(blank());setStep(0);setDir("fwd");setView("create");top()}}/>}
+      {view==="shared"&&story&&<Story s={story} shared onLib={goLibrary} onAgain={goCreate}/>}
       {view==="library"&&<Library lib={lib} onOpen={openLib} onDelete={k=>{setLib(delLib(k));setLive("Histoire supprimée.")}} onCreate={goCreate}/>}
     </div>
     <div className="sr" id="live" aria-live="polite">{live}</div>
@@ -184,11 +200,13 @@ function Wait(){
     <h2>On cherche ton histoire</h2><p>{PHRASES[k]}</p></div>);
 }
 
-function Story({s,onLib,onAgain}){
+function Story({s,onLib,onAgain,shared}){
   const [note,setNote]=useState("");
   const [pdf,setPdf]=useState(false);
+  const [share,setShare]=useState(false);
   const total=s.scenes.length;
   return (<>
+    {shared&&<div className="shared-banner">Une histoire partagée avec toi · Raconte-moi une histoire</div>}
     <header className="cover"><Deco/><h2>{s.titre}</h2>
       <div className="tags">{[s.prenom?"Avec "+s.prenom:"",s.age,s.duree,s.theme,s.notion?"Tu vas découvrir : "+s.notion:""].filter(Boolean).map((t,i)=><span key={i}>{t}</span>)}</div></header>
     {s.scenes.map((sc,k)=>
@@ -203,13 +221,15 @@ function Story({s,onLib,onAgain}){
     <div className="actions">
       <button type="button" className="btn blue" disabled={pdf} onClick={async()=>{setPdf(true);setNote("Création du PDF…");
         try{const b=await buildPdf(s);setNote("");download(slug(s)+".pdf",b)}catch(e){setNote("Le PDF n’a pas pu être créé.")}setPdf(false)}}>Télécharger en PDF</button>
+      <button type="button" className="btn blue" onClick={()=>setShare(true)}>Partager</button>
       <button type="button" className="btn outline" onClick={()=>download(slug(s)+".html",buildHtml(s),"text/html")}>Télécharger la page web (.html)</button>
       <button type="button" className="btn outline" onClick={()=>download(slug(s)+".txt",buildTxt(s),"text/plain")}>Télécharger le texte seul</button>
-      <button type="button" className="btn quiet" onClick={onLib}>Ma bibliothèque</button>
-      <button type="button" className="btn quiet" onClick={onAgain}>Créer une autre histoire</button>
+      {!shared&&<button type="button" className="btn quiet" onClick={onLib}>Ma bibliothèque</button>}
+      <button type="button" className="btn quiet" onClick={onAgain}>{shared?"Créer ma propre histoire":"Créer une autre histoire"}</button>
     </div>
     <p className="note" role="status">{note}</p>
-    <p className="note" role="status">Enregistrée dans ta bibliothèque.</p>
+    {!shared&&<p className="note" role="status">Enregistrée dans ta bibliothèque.</p>}
+    {share&&<ShareDialog s={s} onClose={()=>setShare(false)}/>}
   </>);
 }
 

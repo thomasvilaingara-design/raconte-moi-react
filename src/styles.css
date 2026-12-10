@@ -142,7 +142,7 @@ button,input{font:inherit;color:inherit}
 .cover .deco{position:absolute;z-index:0;right:-10px;top:-10px;width:170px;height:150px}
 .cover h2{font-size:2.1rem;line-height:1.05;max-width:10em}
 .tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.tags span{background:#fff;color:var(--ink);border-radius:999px;padding:4px 14px;font-size:.85rem;font-weight:500}
+.tags span{background:#fff;color:var(--ink);border-radius:18px;padding:5px 14px;font-size:.85rem;font-weight:500;line-height:1.35;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
 .scene{margin-top:14px;background:var(--card);border-radius:28px;padding:12px 12px 22px}
 .fig{
   position:relative;aspect-ratio:400/260;border-radius:20px;overflow:hidden;background:#DDE6FF;

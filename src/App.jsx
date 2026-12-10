@@ -1,0 +1,262 @@
+import React,{useState,useEffect,useRef,useCallback} from "react";
+import {THEMES,THEME_ART,AGES,DUREES,STEPS,KEYS,CHIPS,PHRASES,SHAPES,DECO,FALLBACK_SVG} from "./data.js";
+import {sceneSvg,svgUri,buildPdf,buildTxt,buildHtml,slug} from "./export.js";
+import {Kit} from "./kit.js";
+import {findCandidates,getRow,getLight,prepareStory} from "./catalog.js";
+import {loadLib,addLib,delLib,loadSeen,markSeen} from "./store.js";
+
+const cleanName=s=>String(s||"").replace(/[^\p{L}\p{M}' \-]/gu,"").replace(/\s+/g," ").trim().slice(0,30);
+const newKey=()=>"s"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const blank=()=>({theme:"",age:"",prenom:"",genre:"neutre",duree:"",format:"Écrit"});
+const setColors=(bg,on)=>{const r=document.documentElement.style;r.setProperty("--stepc",bg);r.setProperty("--on",on)};
+const Deco=()=><span dangerouslySetInnerHTML={{__html:DECO}} style={{display:"contents"}}/>;
+const Svg=({html,cls,vb})=><svg className={cls} viewBox={vb} aria-hidden="true" dangerouslySetInnerHTML={{__html:html}}/>;
+
+function thumbOf(it){
+  if(it.thumb)return it.thumb;
+  const f=(it.scenes||[]).find(s=>s.svg);if(f)return f.svg;
+  if(it.heros&&it.scenes&&it.scenes.length){try{return Kit.render(it,0,it.style)}catch(e){}}
+  return FALLBACK_SVG;
+}
+function download(name,data,type){
+  const b=data instanceof Blob?data:new Blob([data],{type});
+  const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+
+export default function App(){
+  const [view,setView]=useState("welcome");
+  const [step,setStep]=useState(0);
+  const [dir,setDir]=useState("fwd");
+  const [st,setSt]=useState(blank());
+  const [story,setStory]=useState(null);
+  const [err,setErr]=useState("");
+  const [menu,setMenu]=useState(false);
+  const [lib,setLib]=useState(loadLib());
+  const [live,setLive]=useState("");
+  const busy=useRef(false);
+  const burgerRef=useRef(null),menuRef=useRef(null);
+
+  useEffect(()=>{document.body.classList.toggle("welcome",view==="welcome")},[view]);
+  useEffect(()=>{
+    const k=e=>{if(e.key==="Escape"&&menu){setMenu(false);burgerRef.current&&burgerRef.current.focus()}};
+    const c=e=>{if(menu&&menuRef.current&&!menuRef.current.contains(e.target)&&!burgerRef.current.contains(e.target))setMenu(false)};
+    document.addEventListener("keydown",k);document.addEventListener("click",c);
+    return()=>{document.removeEventListener("keydown",k);document.removeEventListener("click",c)};
+  },[menu]);
+  useEffect(()=>{
+    if(view==="welcome"||view==="wait"||view==="story"||view==="error")setColors("#3B5BFF","#fff");
+    else if(view==="library")setColors("#FF8A3D","#1B1A3F");
+    else {const S=STEPS[step];setColors(S.bg,S.on)}
+  },[view,step]);
+
+  const top=()=>window.scrollTo(0,0);
+  const goHome=()=>{setMenu(false);if(busy.current)return;setSt(blank());setStory(null);setStep(0);setView("welcome");top()};
+  const goCreate=()=>{setMenu(false);if(busy.current)return;if(view!=="create"){setSt(blank());setStory(null);setStep(0);setDir("fwd");setView("create")}top()};
+  const goLibrary=()=>{setMenu(false);if(busy.current)return;setView("library");top()};
+
+  async function generate(){
+    if(busy.current)return;busy.current=true;setMenu(false);
+    setView("wait");setLive("On cherche ton histoire.");
+    const t0=Date.now();
+    try{
+      const cands=await findCandidates(st);
+      if(!cands.length){await wait(t0);busy.current=false;setErr("Pas encore d’histoire pour ce choix. Essaie un autre thème.");setView("error");return}
+      const seen=loadSeen();
+      const fresh=cands.filter(c=>!seen.includes(c.id));
+      const pool=fresh.length?fresh:cands;
+      const pick=pool[Math.floor(Math.random()*pool.length)];
+      const row=await getRow(pick.id);
+      if(!row)throw new Error("introuvable");
+      const s=prepareStory(row,{prenom:st.prenom,genre:st.genre});
+      await wait(t0);
+      markSeen(row.id);
+      const key=newKey();
+      setLib(addLib({key,storyId:row.id,prenom:s.prenom,createdAt:s.createdAt}));
+      s.key=key;
+      busy.current=false;openStoryObj(s,"Ton histoire est prête.");
+    }catch(e){
+      busy.current=false;setErr("L’histoire n’a pas pu être chargée. Vérifie ta connexion et réessaie.");setView("error");
+    }
+  }
+  const wait=async t0=>{const d=1600-(Date.now()-t0);if(d>0)await new Promise(r=>setTimeout(r,d))};
+  function openStoryObj(s,msg){setStory(s);setView("story");setLive(msg||"");top()}
+  async function openLib(it){
+    if(it.builtin){openStoryObj({...it,key:it.id});return}
+    try{
+      const row=await getRow(it.storyId);
+      if(!row){setErr("Cette histoire n’est plus disponible.");setView("error");return}
+      const s=prepareStory(row,{prenom:it.prenom,genre:"neutre"});s.createdAt=it.createdAt;s.key=it.key;
+      openStoryObj(s);
+    }catch(e){setErr("L’histoire n’a pas pu être chargée.");setView("error")}
+  }
+
+  return (
+  <main>
+    <header className="top">
+      <div className="brand" id="brand" role="button" tabIndex={0} aria-label="Retour à l’accueil" onClick={goHome}
+        onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();goHome()}}}>
+        <svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="14" fill="#3B5BFF"/><path d="M27 11a13 13 0 1 0 8 20A10.5 10.5 0 0 1 27 11z" fill="#FFCF33"/><circle cx="35" cy="15" r="2.4" fill="#fff"/><circle cx="39" cy="24" r="1.6" fill="#FF7FB0"/></svg>
+        <span>Raconte-moi une histoire</span>
+      </div>
+      <button className="burger" ref={burgerRef} type="button" aria-label="Menu" aria-expanded={menu} aria-controls="menu" onClick={()=>setMenu(m=>!m)}>
+        <span></span><span></span><span></span>
+      </button>
+    </header>
+    <nav className="menu" id="menu" ref={menuRef} aria-label="Navigation" hidden={!menu}>
+      <button className="mitem" type="button" style={{"--c":"#FFCF33"}} disabled={busy.current} onClick={goCreate}>Nouvelle histoire</button>
+      <button className="mitem" type="button" style={{"--c":"#2BD1A8"}} disabled={busy.current} onClick={goLibrary}>Ma bibliothèque<span className="count">{lib.length+1}</span></button>
+    </nav>
+    <div id="app" className={view==="create"?"go-"+dir:""} key={view==="create"?"c"+step:view}>
+      {view==="welcome"&&<Welcome onGo={()=>{setStep(0);setDir("fwd");setView("create");top()}}/>}
+      {view==="create"&&<Questionnaire st={st} setSt={setSt} step={step}
+        go={n=>{setDir(n>step?"fwd":"back");setStep(n)}} onFinish={generate}/>}
+      {view==="wait"&&<Wait/>}
+      {view==="error"&&<div className="wait"><h2>{err}</h2><button className="btn" type="button" onClick={()=>{setStep(0);setView("create")}}>Revenir au questionnaire</button></div>}
+      {view==="story"&&story&&<Story s={story} onLib={goLibrary} onAgain={()=>{setStory(null);setSt(blank());setStep(0);setDir("fwd");setView("create");top()}}/>}
+      {view==="library"&&<Library lib={lib} onOpen={openLib} onDelete={k=>{setLib(delLib(k));setLive("Histoire supprimée.")}} onCreate={goCreate}/>}
+    </div>
+    <div className="sr" id="live" aria-live="polite">{live}</div>
+  </main>);
+}
+
+function Welcome({onGo}){
+  return (
+  <section className="welcome-screen">
+    <svg className="w-deco" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true" dangerouslySetInnerHTML={{__html:'<circle cx="40" cy="90" r="84" fill="#FFCF33"/><path d="M330 600 410 760H250z" fill="#E8458C"/><rect x="-30" y="640" width="130" height="130" rx="30" fill="#2BD1A8"/><circle cx="360" cy="220" r="44" fill="none" stroke="#A68BFF" stroke-width="22"/><circle cx="300" cy="60" r="10" fill="#fff" opacity=".6"/><circle cx="370" cy="450" r="7" fill="#FF7FB0"/>'}}/>
+    <div className="w-body">
+      <svg className="w-logo" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="14" fill="#fff"/><path d="M27 11a13 13 0 1 0 8 20A10.5 10.5 0 0 1 27 11z" fill="#FFCF33"/><circle cx="35" cy="15" r="2.4" fill="#3B5BFF"/><circle cx="39" cy="24" r="1.6" fill="#FF7FB0"/></svg>
+      <h1>Raconte-moi une histoire</h1>
+      <p className="w-tag">Crée ta propre histoire</p>
+      <p className="w-sub">Choisis un thème, un âge et un prénom. On écrit et on dessine l’histoire pour toi.</p>
+      <button className="w-go" type="button" onClick={onGo}>Commencer</button>
+    </div>
+  </section>);
+}
+
+function Questionnaire({st,setSt,step,go,onFinish}){
+  const S=STEPS[step],last=STEPS.length-1;
+  const set=(k,v)=>setSt(o=>({...o,[k]:v}));
+  const nextLabel=step===last?"Écrire l’histoire":(step===2&&!st.prenom?"Passer":"Suivant");
+  const disabled=KEYS[step]?!st[KEYS[step]]:false;
+  const next=()=>{if(step<last)go(step+1);else onFinish()};
+  return (<>
+    <header className="hero"><Deco/>
+      <div className="progress">{STEPS.map((_,i)=><i key={i} className={i<=step?"on":""}/>)}</div>
+      <h2 className="q">{S.t}</h2><p className="hint">{S.h}</p>
+    </header>
+    <div className="panel">
+      {step===0&&<div className="tiles">{THEMES.map((t,k)=>
+        <button key={t.n} type="button" className="tile" style={{"--c":t.c,"--i":k}} aria-pressed={st.theme===t.n} onClick={()=>set("theme",t.n)}>
+          <Svg cls="art" vb="0 0 64 64" html={THEME_ART[t.n]||SHAPES[k%SHAPES.length]}/><span>{t.n}</span></button>)}</div>}
+      {step===1&&<div className="list">{AGES.map(a=>
+        <button key={a} type="button" className="row" aria-pressed={st.age===a} onClick={()=>set("age",a)}><b>{a}</b></button>)}</div>}
+      {step===2&&<>
+        <div className="field"><label>Le héros est…</label>
+          <div role="group" aria-label="Genre du héros" style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:10}}>
+            {[["fille","Une fille"],["garcon","Un garçon"],["neutre","Peu importe"]].map(g=>
+              <button key={g[0]} type="button" className="row" style={{justifyContent:"center",textAlign:"center",padding:"14px 8px"}}
+                aria-pressed={st.genre===g[0]} onClick={()=>set("genre",g[0])}><b>{g[1]}</b></button>)}
+          </div></div>
+        <div className="field big"><label htmlFor="prenom">Prénom du héros ou de l’héroïne</label>
+          <input id="prenom" type="text" maxLength={30} autoComplete="off" placeholder="Léa" value={st.prenom}
+            onChange={e=>set("prenom",cleanName(e.target.value))} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();next()}}}/></div>
+        <p className="note">Laisse vide pour que l’histoire choisisse un prénom.</p></>}
+      {step===3&&<div className="list one">{DUREES.map(d=>
+        <button key={d.n} type="button" className="row" aria-pressed={st.duree===d.n} onClick={()=>set("duree",d.n)}>
+          <div><b>{d.n}</b><br/><small>{d.d}</small></div></button>)}</div>}
+      {step===4&&<div className="list one">{[["Écrit","Lire avec des dessins",true],["Audio","Une voix raconte l’histoire",false],["Vidéo","L’histoire en images animées",false]].map(f=>
+        <button key={f[0]} type="button" className="row" aria-pressed={f[2]} disabled={!f[2]}>
+          <div><b>{f[0]}</b><br/><small>{f[1]}</small></div>{!f[2]&&<span className="badge">Bientôt</span>}</button>)}</div>}
+      <div className="nav">
+        <button type="button" className="btn quiet" style={{visibility:step?"visible":"hidden"}} onClick={()=>step&&go(step-1)}>{step?"Retour":""}</button>
+        <button type="button" className="btn" disabled={disabled} onClick={next}>{nextLabel}</button>
+      </div>
+    </div>
+  </>);
+}
+
+function Wait(){
+  const [k,setK]=useState(0);
+  useEffect(()=>{const t=setInterval(()=>setK(x=>(x+1)%PHRASES.length),2800);return()=>clearInterval(t)},[]);
+  return (<div className="wait">
+    <div className="shapes" aria-hidden="true"><i></i><i></i><i></i></div>
+    <h2>On cherche ton histoire</h2><p>{PHRASES[k]}</p></div>);
+}
+
+function Story({s,onLib,onAgain}){
+  const [note,setNote]=useState("");
+  const [pdf,setPdf]=useState(false);
+  const total=s.scenes.length;
+  return (<>
+    <header className="cover"><Deco/><h2>{s.titre}</h2>
+      <div className="tags">{[s.prenom?"Avec "+s.prenom:"",s.age,s.duree,s.theme,s.notion?"Tu vas découvrir : "+s.notion:""].filter(Boolean).map((t,i)=><span key={i}>{t}</span>)}</div></header>
+    {s.scenes.map((sc,k)=>
+      <section className="scene" key={k}>
+        <div className="fig"><img src={svgUri(sceneSvg(s,k))} alt={sc.image||"Illustration de la scène "+(k+1)} width="400" height="260"/></div>
+        <span className="chip" style={{"--c":CHIPS[k%CHIPS.length]}}>Scène {k+1} sur {total}</span>
+        <div className="text">{sc.texte.map((p,i)=><p key={i}>{p}</p>)}</div>
+      </section>)}
+    <div className="end">Fin</div>
+    {s.savais_tu&&<section className="know"><h3>Le savais-tu ?</h3><p>{s.savais_tu}</p></section>}
+    {s.quiz&&<Quiz q={s.quiz}/>}
+    <div className="actions">
+      <button type="button" className="btn blue" disabled={pdf} onClick={async()=>{setPdf(true);setNote("Création du PDF…");
+        try{const b=await buildPdf(s);setNote("");download(slug(s)+".pdf",b)}catch(e){setNote("Le PDF n’a pas pu être créé.")}setPdf(false)}}>Télécharger en PDF</button>
+      <button type="button" className="btn outline" onClick={()=>download(slug(s)+".html",buildHtml(s),"text/html")}>Télécharger la page web (.html)</button>
+      <button type="button" className="btn outline" onClick={()=>download(slug(s)+".txt",buildTxt(s),"text/plain")}>Télécharger le texte seul</button>
+      <button type="button" className="btn quiet" onClick={onLib}>Ma bibliothèque</button>
+      <button type="button" className="btn quiet" onClick={onAgain}>Créer une autre histoire</button>
+    </div>
+    <p className="note" role="status">{note}</p>
+    <p className="note" role="status">Enregistrée dans ta bibliothèque.</p>
+  </>);
+}
+
+function Quiz({q}){
+  const [pick,setPick]=useState(-1);
+  return (<section className="quiz"><h3>Petit quiz</h3><p className="q">{q.question}</p>
+    <div className="choices">{q.choix.map((c,i)=>
+      <button key={i} type="button" className={"choice"+(pick>=0?(i===q.bonne?" ok":i===pick?" ko":""):"")} disabled={pick>=0} onClick={()=>setPick(i)}>{c}</button>)}</div>
+    <p className="fb" role="status">{pick<0?"":(pick===q.bonne?"Bravo, c’est ça ! ":"Pas tout à fait. La bonne réponse : "+q.choix[q.bonne]+". ")+(pick<0?"":q.explication||"")}</p></section>);
+}
+
+function Library({lib,onOpen,onDelete,onCreate}){
+  const [builtin,setBuiltin]=useState([]);
+  const [thumbs,setThumbs]=useState({});
+  const [confirm,setConfirm]=useState(null);
+  const [loaded,setLoaded]=useState(false);
+  useEffect(()=>{
+    let off=false;
+    (async()=>{
+      try{const b=await fetch("builtin.json").then(r=>r.json());if(!off)setBuiltin(b)}catch(e){}
+      try{const rows=await getLight([...new Set(lib.map(x=>x.storyId))]);const m={};rows.forEach(r=>m[r.id]=r);if(!off)setThumbs(m)}catch(e){}
+      if(!off)setLoaded(true);
+    })();
+    return()=>{off=true};
+  },[lib]);
+  const items=lib.map(x=>({...x,row:thumbs[x.storyId]})).concat(builtin.map(b=>({key:b.id,builtin:true,...b})));
+  items.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  const n=items.length;
+  return (<>
+    <header className="hero"><Deco/><h2 className="q">Ma bibliothèque</h2>
+      <p className="hint">{n===0?"Tes histoires apparaîtront ici.":n===1?"1 histoire enregistrée.":n+" histoires enregistrées."}</p></header>
+    {!n?<div className="empty"><p>Aucune histoire pour l’instant.</p><button className="btn" type="button" onClick={onCreate}>Créer une histoire</button></div>:
+    <div className="shelf">{items.map(it=>{
+      const title=it.builtin?it.titre:(it.row?it.row.title.split("{prenom}").join(it.prenom):"Une histoire");
+      const svg=it.builtin?thumbOf(it):it.row?thumbOf(it.row):FALLBACK_SVG;
+      const meta=[it.prenom?"Avec "+it.prenom:"",it.builtin?it.age:it.row&&it.row.age_group+" ans",it.builtin?it.duree:it.row&&it.row.duration_min+" minutes"].filter(Boolean).join(" · ");
+      return <article className="lib-card" key={it.key}>
+        <button className="lib-open" type="button" onClick={()=>onOpen(it)}>
+          <img src={svgUri(svg)} alt="" loading="lazy" width="116" height="75"/>
+          <div className="lib-info"><h3>{title}</h3>{meta&&<small>{meta}</small>}
+            {it.createdAt&&<small>{new Date(it.createdAt).toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"})}</small>}</div>
+        </button>
+        <div className="lib-actions">{confirm===it.key?<>
+          <span className="ask">Supprimer cette histoire ?</span>
+          <button className="btn quiet small" type="button" onClick={()=>setConfirm(null)}>Annuler</button>
+          <button className="btn danger small" type="button" onClick={()=>{onDelete(it.key);setConfirm(null)}}>Supprimer</button></>:
+          !it.builtin&&<button className="btn quiet small" type="button" onClick={()=>setConfirm(it.key)}>Supprimer</button>}</div>
+      </article>})}</div>}
+  </>);
+}

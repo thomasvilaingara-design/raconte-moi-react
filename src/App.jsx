@@ -221,9 +221,7 @@ function Story({s,onLib,onAgain,shared}){
     <div className="actions">
       <button type="button" className="btn blue" disabled={pdf} onClick={async()=>{setPdf(true);setNote("Création du PDF…");
         try{const b=await buildPdf(s);setNote("");download(slug(s)+".pdf",b)}catch(e){setNote("Le PDF n’a pas pu être créé.")}setPdf(false)}}>Télécharger en PDF</button>
-      <button type="button" className="btn blue" onClick={()=>setShare(true)}>Partager</button>
-      <button type="button" className="btn outline" onClick={()=>download(slug(s)+".html",buildHtml(s),"text/html")}>Télécharger la page web (.html)</button>
-      <button type="button" className="btn outline" onClick={()=>download(slug(s)+".txt",buildTxt(s),"text/plain")}>Télécharger le texte seul</button>
+      <button type="button" className="btn share" onClick={()=>setShare(true)}>Partager</button>
       {!shared&&<button type="button" className="btn quiet" onClick={onLib}>Ma bibliothèque</button>}
       <button type="button" className="btn quiet" onClick={onAgain}>{shared?"Créer ma propre histoire":"Créer une autre histoire"}</button>
     </div>

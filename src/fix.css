@@ -25,3 +25,6 @@ body:has(.progress) .tile:hover{transform:none}
 .sh-link{width:100%;padding:12px;border:2px solid #CFC8EA;border-radius:12px;font:inherit;font-size:.9rem}
 .sh-box .btn{margin-top:4px}
 .sh-wait{font-size:.9rem;opacity:.7}
+
+.btn.share{background:#E8458C;color:#fff}
+.btn.share:hover{background:#cf3477}

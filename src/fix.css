@@ -28,3 +28,54 @@ body:has(.progress) .tile:hover{transform:none}
 
 .btn.share{background:#E8458C;color:#fff}
 .btn.share:hover{background:#cf3477}
+
+/* --- Livre : une scène par page, page qui se tourne --- */
+.book{margin-top:14px}
+.pages{position:relative;perspective:2200px;touch-action:pan-y}
+.pages .page.base .scene{margin-top:0}
+.page.leaf{position:absolute;left:0;top:0;width:100%;transform-style:preserve-3d;transform-origin:left center;z-index:5;pointer-events:none}
+.page.leaf .face{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.page.leaf .face.front .scene{margin-top:0;box-shadow:0 10px 30px rgba(27,26,63,.18)}
+.page.leaf .face.back{position:absolute;inset:0;transform:rotateY(180deg);border-radius:28px;
+  background:linear-gradient(90deg,#EDE6D6 0%,#FBF7EE 18%,#FBF7EE 100%);box-shadow:0 10px 30px rgba(27,26,63,.18)}
+.page.leaf .shade{position:absolute;inset:0;border-radius:28px;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,0) 40%,rgba(27,26,63,.28));opacity:0}
+.page.leaf.fwd{animation:turnFwd .75s cubic-bezier(.45,.05,.35,1) both}
+.page.leaf.back{animation:turnBack .75s cubic-bezier(.45,.05,.35,1) both}
+.page.leaf.fwd .shade{animation:shadeIn .75s ease-in both}
+.page.leaf.back .shade{animation:shadeOut .75s ease-out both}
+@keyframes turnFwd{0%{transform:rotateY(0)}100%{transform:rotateY(-180deg)}}
+@keyframes turnBack{0%{transform:rotateY(-180deg)}100%{transform:rotateY(0)}}
+@keyframes shadeIn{0%{opacity:0}60%{opacity:1}100%{opacity:0}}
+@keyframes shadeOut{0%{opacity:0}40%{opacity:1}100%{opacity:0}}
+.pages.turning .page.base{animation:dimIn .75s ease both}
+@keyframes dimIn{0%{filter:brightness(.88)}100%{filter:none}}
+.book-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 4px 0}
+.book-nav .pg{width:56px;height:56px;border-radius:18px;border:0;background:var(--blue);color:#fff;font-size:2rem;line-height:1;cursor:pointer;font-family:inherit}
+.book-nav .pg:disabled{background:#D9D6EC;color:#fff;cursor:default}
+.book-nav .pg-n{font-weight:700;color:var(--muted)}
+
+/* --- Paramètres --- */
+.row.set{display:flex;align-items:center;justify-content:space-between;gap:14px;text-align:left}
+.sw{flex:none;width:52px;height:30px;border-radius:99px;background:#D9D6EC;position:relative;transition:background .2s}
+.sw i{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .2s}
+.sw.on{background:#2BD1A8}
+.sw.on i{transform:translateX(22px)}
+
+/* --- Animations désactivées --- */
+body.no-anim *:not(.leaf):not(.shade):not(.base),body.no-anim *::before,body.no-anim *::after{animation:none!important;transition:none!important}
+
+/* --- Menu plein écran --- */
+body.menu-open{overflow:hidden}
+.menu:not([hidden]){position:fixed!important;inset:0!important;top:0!important;left:0!important;right:0!important;max-width:none!important;margin:0!important;z-index:40;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:linear-gradient(160deg,#3B5BFF 0%,#2A3FC8 100%);padding:calc(env(safe-area-inset-top,0px) + 90px) 24px calc(env(safe-area-inset-bottom,0px) + 40px);
+  animation:menuIn .25s ease both;overflow:auto}
+.menu-in{display:flex;flex-direction:column;gap:14px;width:100%;max-width:420px;pointer-events:auto}
+.menu-in .mitem{padding:22px 24px;font-size:1.5rem;border-radius:24px;box-shadow:0 8px 20px rgba(0,0,0,.15);animation:rise .35s cubic-bezier(.22,.9,.3,1) both}
+.menu-in .mitem:nth-child(2){animation-delay:.05s}.menu-in .mitem:nth-child(3){animation-delay:.1s}
+@keyframes menuIn{from{opacity:0}to{opacity:1}}
+body.menu-open .top{position:fixed!important;top:calc(env(safe-area-inset-top,0px) + 12px)!important;left:16px!important;right:16px!important;max-width:568px;margin:0 auto!important;z-index:50}
+body.menu-open .brand{color:#fff}
+body.menu-open .burger{background:#fff!important}
+body.menu-open .burger span{background:var(--ink)!important}
+body.menu-open .burger{margin-left:auto}

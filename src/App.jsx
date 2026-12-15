@@ -4,6 +4,8 @@ import {sceneSvg,svgUri,buildPdf,buildTxt,buildHtml,slug} from "./export.js";
 import {Kit} from "./kit.js";
 import {findCandidates,getRow,getLight,prepareStory,getBySlug} from "./catalog.js";
 import {ShareDialog,readShareParams} from "./share.jsx";
+import {Book} from "./book.jsx";
+import {loadSettings,saveSettings,applySettings} from "./settings.js";
 import {loadLib,addLib,delLib,loadSeen,markSeen} from "./store.js";
 
 const cleanName=s=>String(s||"").replace(/[^\p{L}\p{M}' \-]/gu,"").replace(/\s+/g," ").trim().slice(0,30);
@@ -35,10 +37,13 @@ export default function App(){
   const [menu,setMenu]=useState(false);
   const [lib,setLib]=useState(loadLib());
   const [live,setLive]=useState("");
+  const [prefs,setPrefs]=useState(loadSettings);
+  useEffect(()=>{applySettings(prefs)},[]);
   const busy=useRef(false);
   const burgerRef=useRef(null),menuRef=useRef(null);
 
   useEffect(()=>{document.body.classList.toggle("welcome",view==="welcome")},[view]);
+  useEffect(()=>{document.body.classList.toggle("menu-open",menu)},[menu]);
   // Ouverture d'un lien de partage : ?histoire=<slug>&p=<prénom encodé>
   useEffect(()=>{
     const sp=readShareParams();if(!sp)return;
@@ -68,6 +73,7 @@ export default function App(){
   const top=()=>window.scrollTo(0,0);
   const goHome=()=>{setMenu(false);clearShare();if(busy.current)return;setSt(blank());setStory(null);setStep(0);setView("welcome");top()};
   const goCreate=()=>{setMenu(false);clearShare();if(busy.current)return;if(view!=="create"){setSt(blank());setStory(null);setStep(0);setDir("fwd");setView("create")}top()};
+  const goSettings=()=>{setMenu(false);clearShare();if(busy.current)return;setView("settings");top()};
   const goLibrary=()=>{setMenu(false);clearShare();if(busy.current)return;setView("library");top()};
 
   async function generate(){
@@ -112,15 +118,18 @@ export default function App(){
       <div className="brand" id="brand" role="button" tabIndex={0} aria-label="Retour à l’accueil" onClick={goHome}
         onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();goHome()}}}>
         <svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="14" fill="#3B5BFF"/><path d="M27 11a13 13 0 1 0 8 20A10.5 10.5 0 0 1 27 11z" fill="#FFCF33"/><circle cx="35" cy="15" r="2.4" fill="#fff"/><circle cx="39" cy="24" r="1.6" fill="#FF7FB0"/></svg>
-        <span>Raconte-moi une histoire</span>
+        <span>Millefable</span>
       </div>
       <button className="burger" ref={burgerRef} type="button" aria-label="Menu" aria-expanded={menu} aria-controls="menu" onClick={()=>setMenu(m=>!m)}>
         <span></span><span></span><span></span>
       </button>
     </header>
-    <nav className="menu" id="menu" ref={menuRef} aria-label="Navigation" hidden={!menu}>
+    <nav className="menu" id="menu" ref={menuRef} aria-label="Navigation" hidden={!menu} onClick={e=>{if(e.target===e.currentTarget)setMenu(false)}}>
+      <div className="menu-in">
       <button className="mitem" type="button" style={{"--c":"#FFCF33"}} disabled={busy.current} onClick={goCreate}>Nouvelle histoire</button>
       <button className="mitem" type="button" style={{"--c":"#2BD1A8"}} disabled={busy.current} onClick={goLibrary}>Ma bibliothèque<span className="count">{lib.length+1}</span></button>
+      <button className="mitem" type="button" style={{"--c":"#A68BFF"}} disabled={busy.current} onClick={goSettings}>Paramètres</button>
+      </div>
     </nav>
     <div id="app" className={view==="create"?"go-"+dir:""} key={view==="create"?"c"+step:view}>
       {view==="welcome"&&<Welcome onGo={()=>{setStep(0);setDir("fwd");setView("create");top()}}/>}
@@ -128,8 +137,9 @@ export default function App(){
         go={n=>{setDir(n>step?"fwd":"back");setStep(n)}} onFinish={generate}/>}
       {view==="wait"&&<Wait/>}
       {view==="error"&&<div className="wait"><h2>{err}</h2><button className="btn" type="button" onClick={()=>{setStep(0);setView("create")}}>Revenir au questionnaire</button></div>}
-      {view==="story"&&story&&<Story s={story} onLib={goLibrary} onAgain={()=>{setStory(null);setSt(blank());setStep(0);setDir("fwd");setView("create");top()}}/>}
-      {view==="shared"&&story&&<Story s={story} shared onLib={goLibrary} onAgain={goCreate}/>}
+      {view==="story"&&story&&<Story s={story} anim={prefs.pageTurn} onLib={goLibrary} onAgain={()=>{setStory(null);setSt(blank());setStep(0);setDir("fwd");setView("create");top()}}/>}
+      {view==="shared"&&story&&<Story s={story} anim={prefs.pageTurn} shared onLib={goLibrary} onAgain={goCreate}/>}
+      {view==="settings"&&<Settings prefs={prefs} set={p=>setPrefs(saveSettings({...prefs,...p}))} onBack={goHome}/>}
       {view==="library"&&<Library lib={lib} onOpen={openLib} onDelete={k=>{setLib(delLib(k));setLive("Histoire supprimée.")}} onCreate={goCreate}/>}
     </div>
     <div className="sr" id="live" aria-live="polite">{live}</div>
@@ -142,7 +152,7 @@ function Welcome({onGo}){
     <svg className="w-deco" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true" dangerouslySetInnerHTML={{__html:'<circle cx="40" cy="90" r="84" fill="#FFCF33"/><path d="M330 600 410 760H250z" fill="#E8458C"/><rect x="-30" y="640" width="130" height="130" rx="30" fill="#2BD1A8"/><circle cx="360" cy="220" r="44" fill="none" stroke="#A68BFF" stroke-width="22"/><circle cx="300" cy="60" r="10" fill="#fff" opacity=".6"/><circle cx="370" cy="450" r="7" fill="#FF7FB0"/>'}}/>
     <div className="w-body">
       <svg className="w-logo" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="14" fill="#fff"/><path d="M27 11a13 13 0 1 0 8 20A10.5 10.5 0 0 1 27 11z" fill="#FFCF33"/><circle cx="35" cy="15" r="2.4" fill="#3B5BFF"/><circle cx="39" cy="24" r="1.6" fill="#FF7FB0"/></svg>
-      <h1>Raconte-moi une histoire</h1>
+      <h1>Millefable</h1>
       <p className="w-tag">Crée ta propre histoire</p>
       <p className="w-sub">Choisis un thème, un âge et un prénom. On écrit et on dessine l’histoire pour toi.</p>
       <button className="w-go" type="button" onClick={onGo}>Commencer</button>
@@ -200,22 +210,39 @@ function Wait(){
     <h2>On cherche ton histoire</h2><p>{PHRASES[k]}</p></div>);
 }
 
-function Story({s,onLib,onAgain,shared}){
+function Toggle({on,set,title,sub}){
+  return (<button type="button" className="row set" role="switch" aria-checked={on} onClick={()=>set(!on)}>
+    <div><b>{title}</b><br/><small>{sub}</small></div><span className={"sw"+(on?" on":"")} aria-hidden="true"><i></i></span></button>);
+}
+function Settings({prefs,set,onBack}){
+  return (<>
+    <header className="hero"><Deco/><h2 className="q">Paramètres</h2><p className="hint">Ces réglages restent sur cet appareil.</p></header>
+    <div className="panel"><div className="list one">
+      <Toggle on={prefs.pageTurn} set={v=>set({pageTurn:v})} title="Tourner les pages" sub="Une page qui se tourne comme dans un livre entre chaque scène"/>
+      <Toggle on={prefs.uiAnim} set={v=>set({uiAnim:v})} title="Animations de l’application" sub="Transitions entre les écrans et petits mouvements décoratifs"/>
+    </div>
+    <div className="nav"><span></span><button type="button" className="btn" onClick={onBack}>Terminé</button></div></div>
+  </>);
+}
+
+function Story({s,onLib,onAgain,shared,anim}){
   const [note,setNote]=useState("");
   const [pdf,setPdf]=useState(false);
   const [share,setShare]=useState(false);
   const total=s.scenes.length;
+  const [done,setDone]=useState(total<=1);
   return (<>
-    {shared&&<div className="shared-banner">Une histoire partagée avec toi · Raconte-moi une histoire</div>}
+    {shared&&<div className="shared-banner">Une histoire partagée avec toi · Millefable</div>}
     <header className="cover"><Deco/><h2>{s.titre}</h2>
       <div className="tags">{[s.prenom?"Avec "+s.prenom:"",s.age,s.duree,s.theme,s.notion?"Tu vas découvrir : "+s.notion:""].filter(Boolean).map((t,i)=><span key={i}>{t}</span>)}</div></header>
-    {s.scenes.map((sc,k)=>
-      <section className="scene" key={k}>
+    <Book animate={anim} label={s.titre} onEnd={()=>setDone(true)} pages={s.scenes.map((sc,k)=>
+      <div className="scene" key={k}>
         <div className="fig"><img src={svgUri(sceneSvg(s,k))} alt={sc.image||"Illustration de la scène "+(k+1)} width="400" height="260"/></div>
         <span className="chip" style={{"--c":CHIPS[k%CHIPS.length]}}>Scène {k+1} sur {total}</span>
         <div className="text">{sc.texte.map((p,i)=><p key={i}>{p}</p>)}</div>
-      </section>)}
-    <div className="end">Fin</div>
+        {k===total-1&&<div className="end">Fin</div>}
+      </div>)}/>
+    {done&&<>
     {s.savais_tu&&<section className="know"><h3>Le savais-tu ?</h3><p>{s.savais_tu}</p></section>}
     {s.quiz&&<Quiz q={s.quiz}/>}
     <div className="actions">
@@ -227,6 +254,7 @@ function Story({s,onLib,onAgain,shared}){
     </div>
     <p className="note" role="status">{note}</p>
     {!shared&&<p className="note" role="status">Enregistrée dans ta bibliothèque.</p>}
+    </>}
     {share&&<ShareDialog s={s} onClose={()=>setShare(false)}/>}
   </>);
 }

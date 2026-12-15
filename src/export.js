@@ -47,7 +47,7 @@ async function buildPdf(s){
   x.font="34px "+BODY;
   var tags=[s.prenom?"Avec "+s.prenom:"",s.age,s.duree,s.theme,s.notion?"Tu vas découvrir : "+s.notion:""].filter(Boolean),tx=M+20;y+=30;
   tags.forEach(function(t){var w=x.measureText(t).width+44;if(tx+w>W-M){tx=M+20;y+=76}rr(x,tx,y-40,w,60,30);x.fillStyle="#fff";x.fill();x.fillStyle=INK;x.fillText(t,tx+22,y);tx+=w+14});
-  x.fillStyle="rgba(255,255,255,.85)";x.font="30px "+BODY;x.fillText("Raconte-moi une histoire",M+20,H-M);
+  x.fillStyle="rgba(255,255,255,.85)";x.font="30px "+BODY;x.fillText("Millefable",M+20,H-M);
   /* scènes */
   var chipCols=["#FFCF33","#FF7FB0","#2BD1A8","#A68BFF","#FF8A3D","#9BE04A"];
   for(var k=0;k<s.scenes.length;k++){

@@ -17,3 +17,4 @@
 .cv-front .cv-pub{display:flex;align-items:center;gap:8px;color:var(--cv-acc,#FFCF33);font-family:var(--font-display);font-size:1.15rem;letter-spacing:.04em;flex:none;padding-top:8px;border-top:2px solid rgba(255,255,255,.35)}
 .cv-front .cv-go{margin:0;font-size:.85rem;flex:none}
 @media (min-width:760px){.rd-page.cv .cover.cv-front{width:min(100%,560px);align-self:center}.rd-page.cv .cover.cv-front h2{font-size:2.7rem}}
+.cv-front .cv-sub span{max-width:100%;overflow-wrap:anywhere}

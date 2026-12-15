@@ -55,7 +55,7 @@ body.reading #app{flex:1;min-height:0;display:flex;flex-direction:column}
 .cv-go{margin:26px 0 0;font-weight:700;opacity:.9}
 .rd-page.en{background:transparent;padding:0;overflow-y:auto;touch-action:pan-y;user-select:text;-webkit-user-select:text}
 .rd-page.en>*:first-child{margin-top:0}
-.rd-page.en{display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+.rd-page.en{display:flex;flex-direction:column;justify-content:flex-start;overflow:hidden;padding-top:4px}
 .rd-page.en .fit{display:flex;flex-direction:column;gap:10px}
 .rd-page.en .fit>*{margin:0!important;flex:none}
 .rd-page.en .quiz .q,.rd-page.en .quiz h3,.rd-page.en .know p{max-width:none}
@@ -133,3 +133,17 @@ body.menu-open .burger{margin-left:auto}
 .abo .btn:not(.quiet){background:#E8458C;color:#fff}
 .abo .lnk{align-self:center}
 .abo .btn.quiet{border:2px solid #D9D6EC;background:#fff}
+
+/* Thèmes : toutes les tuiles ont exactement la même hauteur, sans recalibrage */
+body:has(.progress) .tile{height:76px;min-height:76px;box-sizing:border-box}
+@media (min-width:640px){
+  body:has(.progress) .tiles{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-rows:104px;align-content:start;gap:14px}
+  body:has(.progress) .tile{height:104px;min-height:104px;font-size:1.35rem}
+  body:has(.progress) .tile svg.art{width:68px!important;height:68px!important}
+}
+@media (min-width:640px) and (max-height:900px){
+  body:has(.progress) .tiles{grid-auto-rows:84px;gap:10px}
+  body:has(.progress) .tile{height:84px;min-height:84px}
+  body:has(.progress) .tile svg.art{width:58px!important;height:58px!important}
+}
+.go-fwd .tile,.go-back .tile{animation:fadeIn .4s ease both;animation-delay:calc(.05s + var(--i,0) * 30ms)}

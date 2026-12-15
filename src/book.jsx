@@ -30,32 +30,62 @@ export function Reader({scenes,cover,end,animate,label,renderFig,chip}){
       paras.forEach(p=>{const e=document.createElement("p");e.textContent=p;t.appendChild(e)});
       m.appendChild(t);
     };
-    const out=[{type:"cover"}];
-    scenes.forEach((sc,k)=>{
-      let page={type:"scene",k,img:true,paras:[]};
+    const chars=a=>a.reduce((n,x)=>n+x.length,0);
+    const setFh=v=>{m.style.setProperty("--figH",v+"px")};
+    /* Découpe une scène en pages. cap = nombre de caractères max par page (équilibrage). */
+    const split=(sc,k,fh,cap)=>{
+      setFh(fh);
+      const res=[];
+      let page={type:"scene",k,img:true,paras:[],fh};
       const queue=[...sc.texte];
       while(queue.length){
         const p=queue.shift();
+        const first=!page.paras.length;
         build(page.img,k,[...page.paras,p]);
-        if(fits()){page.paras.push(p);continue}
-        // ne rentre pas en entier : on coupe par phrases
+        if(fits()&&(first||chars([...page.paras,p])<=cap)){page.paras.push(p);continue}
         const sent=splitSentences(p);let take=[];
         for(let i=0;i<sent.length;i++){
-          build(page.img,k,[...page.paras,[...take,sent[i]].join("").trim()]);
-          if(fits())take.push(sent[i]);else break;
+          const cand=[...take,sent[i]].join("").trim();
+          build(page.img,k,[...page.paras,cand]);
+          if(fits()&&((!page.paras.length&&!take.length)||chars([...page.paras,cand])<=cap))take.push(sent[i]);else break;
         }
         if(take.length){
           page.paras.push(take.join("").trim());
           const rest=sent.slice(take.length).join("").trim();
           if(rest)queue.unshift(rest);
         }else if(!page.paras.length&&!page.img){
-          page.paras.push(p); // une seule phrase trop longue : on la garde quand même
-          out.push(page);page={type:"scene",k,img:false,paras:[]};continue;
+          page.paras.push(p);
+          res.push(page);page={type:"scene",k,img:false,paras:[],fh};continue;
         }else queue.unshift(p);
-        out.push(page);page={type:"scene",k,img:false,paras:[]};
+        res.push(page);page={type:"scene",k,img:false,paras:[],fh};
       }
-      if(page.paras.length||page.img)out.push(page);
+      if(page.paras.length||page.img)res.push(page);
+      return res;
+    };
+    const out=[{type:"cover"}];
+    scenes.forEach((sc,k)=>{
+      let best=split(sc,k,fh,Infinity);
+      /* 1) page de texte presque vide : on réduit un peu l'image pour tout faire tenir sur une seule page */
+      if(best.length>1&&!wide){
+        for(const f of [.86,.74,.62]){
+          const r=split(sc,k,Math.round(fh*f),Infinity);
+          if(r.length===1){best=r;break}
+        }
+      }
+      /* 2) sinon on répartit le texte pour que la dernière page ne soit pas quasi vide */
+      if(best.length>1){
+        const kk=best.length,T=chars(sc.texte);
+        let bl=chars(best[kk-1].paras);
+        if(bl<0.8*T/kk){
+          for(const mult of [1.05,1.15,1.3,1.5,1.8]){
+            const r=split(sc,k,fh,Math.ceil(T/kk*mult));
+            if(r.length===kk){const l=chars(r[kk-1].paras);if(l>bl){best=r;bl=l}}
+          }
+        }
+      }
+      best.forEach(pg=>out.push(pg));
     });
+    setFh(fh);
     end.forEach((e,j)=>out.push({type:"end",j}));
     out.forEach((p,i)=>{p.wide=wide});
     m.innerHTML="";
@@ -100,7 +130,7 @@ export function Reader({scenes,cover,end,animate,label,renderFig,chip}){
     if(p.type==="cover")return <div className="rd-page cv">{cover}</div>;
     if(p.type==="end")return <div className="rd-page en"><Fit>{end[p.j].node}</Fit></div>;
     const sc=scenes[p.k];
-    return (<div className={"rd-page sc"+(p.wide?" wide":"")}>
+    return (<div className={"rd-page sc"+(p.wide?" wide":"")} style={p.img&&p.fh?{"--figH":p.fh+"px"}:undefined}>
       {p.img&&renderFig(p.k)}
       {p.img&&chip(p.k)}
       <div className="text">{p.paras.map((t,j)=><p key={j}>{t}</p>)}</div>

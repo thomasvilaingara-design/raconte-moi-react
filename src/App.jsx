@@ -12,6 +12,8 @@ import {loadLib,addLib,delLib,loadSeen,markSeen} from "./store.js";
 
 const cleanName=s=>String(s||"").replace(/[^\p{L}\p{M}' \-]/gu,"").replace(/\s+/g," ").trim().slice(0,30);
 const newKey=()=>"s"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const shortNotion=n=>{let t=String(n||"").trim();const c=t.indexOf(" : ");if(c>18)t=t.slice(0,c);
+  if(t.length>62){t=t.slice(0,62);const i=t.lastIndexOf(" ");t=(i>30?t.slice(0,i):t).replace(/[ ,;:.]+$/,"")+"…"}return t};
 const blank=()=>({theme:"",age:"",prenom:"",genre:"neutre",duree:"",format:"Écrit"});
 const setColors=(bg,on)=>{const r=document.documentElement.style;r.setProperty("--stepc",bg);r.setProperty("--on",on)};
 const Deco=()=><span dangerouslySetInnerHTML={{__html:DECO}} style={{display:"contents"}}/>;
@@ -242,7 +244,7 @@ function Story({s,onLib,onAgain,shared,anim}){
       <div className="tags cv-top">{[s.age,s.duree,s.theme].filter(Boolean).map((t,i)=><span key={i}>{t}</span>)}</div>
       <div className="cv-art"><img src={svgUri(sceneSvg(s,0))} alt="" width="400" height="260"/></div>
       <h2>{s.titre}</h2>
-      <div className="tags cv-sub">{[s.prenom?"Avec "+s.prenom:"",s.notion?"Tu vas découvrir : "+s.notion:""].filter(Boolean).map((t,i)=><span key={i}>{t}</span>)}</div>
+      <div className="tags cv-sub">{[s.prenom?"Avec "+s.prenom:"",s.notion?"Tu vas découvrir : "+shortNotion(s.notion):""].filter(Boolean).map((t,i)=><span key={i}>{t}</span>)}</div>
       <div className="cv-pub"><svg viewBox="0 0 40 40" width="26" height="26" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="none" stroke="currentColor" strokeWidth="2"/><path d="M8 27V13l6 5 6-8 6 8 6-5v14z" fill="currentColor"/></svg><span>Millefable</span></div>
       <p className="cv-go">Tourne la page pour commencer ›</p></header>
   </>);

@@ -5,6 +5,7 @@ import {Kit} from "./kit.js";
 import {findCandidates,getRow,getLight,prepareStory,getBySlug} from "./catalog.js";
 import {ShareDialog,readShareParams} from "./share.jsx";
 import {Reader} from "./book.jsx";
+import {Subscription} from "./subscription.jsx";
 import {loadSettings,saveSettings,applySettings} from "./settings.js";
 import {loadLib,addLib,delLib,loadSeen,markSeen} from "./store.js";
 
@@ -137,8 +138,8 @@ export default function App(){
         go={n=>{setDir(n>step?"fwd":"back");setStep(n)}} onFinish={generate}/>}
       {view==="wait"&&<Wait/>}
       {view==="error"&&<div className="wait"><h2>{err}</h2><button className="btn" type="button" onClick={()=>{setStep(0);setView("create")}}>Revenir au questionnaire</button></div>}
-      {view==="story"&&story&&<Story s={story} anim={prefs.pageTurn} onLib={goLibrary} onAgain={()=>{setStory(null);setSt(blank());setStep(0);setDir("fwd");setView("create");top()}}/>}
-      {view==="shared"&&story&&<Story s={story} anim={prefs.pageTurn} shared onLib={goLibrary} onAgain={goCreate}/>}
+      {view==="story"&&story&&<Story s={story} anim={prefs.anim} onLib={goLibrary} onAgain={()=>{setStory(null);setSt(blank());setStep(0);setDir("fwd");setView("create");top()}}/>}
+      {view==="shared"&&story&&<Story s={story} anim={prefs.anim} shared onLib={goLibrary} onAgain={goCreate}/>}
       {view==="settings"&&<Settings prefs={prefs} set={p=>setPrefs(saveSettings({...prefs,...p}))} onBack={goHome}/>}
       {view==="library"&&<Library lib={lib} onOpen={openLib} onDelete={k=>{setLib(delLib(k));setLive("Histoire supprimée.")}} onCreate={goCreate}/>}
     </div>
@@ -218,8 +219,8 @@ function Settings({prefs,set,onBack}){
   return (<>
     <header className="hero"><Deco/><h2 className="q">Paramètres</h2><p className="hint">Ces réglages restent sur cet appareil.</p></header>
     <div className="panel"><div className="list one">
-      <Toggle on={prefs.pageTurn} set={v=>set({pageTurn:v})} title="Tourner les pages" sub="Une page qui se tourne comme dans un livre entre chaque scène"/>
-      <Toggle on={prefs.uiAnim} set={v=>set({uiAnim:v})} title="Animations de l’application" sub="Transitions entre les écrans et petits mouvements décoratifs"/>
+      <Subscription/>
+      <Toggle on={prefs.anim} set={v=>set({anim:v})} title="Animations" sub="Pages qui se tournent comme dans un livre, transitions entre les écrans et petits mouvements décoratifs"/>
     </div>
     <div className="nav"><span></span><button type="button" className="btn" onClick={onBack}>Terminé</button></div></div>
   </>);

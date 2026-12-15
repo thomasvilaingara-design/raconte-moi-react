@@ -20,7 +20,7 @@ export function readShareParams(){
 }
 
 /* ---------- Contrôle parental ---------- */
-function makeGate(){
+export function makeGate(){
   const a=12+Math.floor(Math.random()*8),b=3+Math.floor(Math.random()*7);
   const good=a*b,opts=new Set([good]);
   while(opts.size<3)opts.add(good+(Math.random()<.5?-1:1)*(1+Math.floor(Math.random()*12)));

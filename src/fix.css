@@ -122,3 +122,14 @@ body.menu-open .brand{color:#fff}
 body.menu-open .burger{background:#fff!important}
 body.menu-open .burger span{background:var(--ink)!important}
 body.menu-open .burger{margin-left:auto}
+
+/* --- Abonnement (Paramètres) --- */
+.abo{background:#fff;border-radius:22px;padding:18px 18px 12px;display:flex;flex-direction:column;gap:10px;box-shadow:0 2px 0 rgba(27,26,63,.06)}
+.abo-head{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:1.1rem}
+.abo-state{font-size:.8rem;font-weight:700;border-radius:99px;padding:4px 12px;background:#F1EEFA;color:var(--muted)}
+.abo-state.on{background:#2BD1A8;color:var(--ink)}
+.abo-txt{margin:0;color:var(--muted);line-height:1.5}
+.abo-btn{width:100%;margin:0}
+.abo .btn:not(.quiet){background:#E8458C;color:#fff}
+.abo .lnk{align-self:center}
+.abo .btn.quiet{border:2px solid #D9D6EC;background:#fff}

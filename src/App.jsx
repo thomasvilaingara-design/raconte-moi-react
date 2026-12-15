@@ -237,22 +237,21 @@ function Story({s,onLib,onAgain,shared,anim}){
       <div className="tags">{[s.prenom?"Avec "+s.prenom:"",s.age,s.duree,s.theme,s.notion?"Tu vas découvrir : "+s.notion:""].filter(Boolean).map((t,i)=><span key={i}>{t}</span>)}</div>
       <p className="cv-go">Tourne la page pour commencer ›</p></header>
   </>);
-  const actions=(<>
-    <div className="end">Fin</div>
+  const finale=(<>
+    {s.savais_tu&&<section className="know"><h3>Le savais-tu ?</h3><p>{s.savais_tu}</p></section>}
+    {s.quiz&&<Quiz q={s.quiz}/>}
     <div className="actions">
       <button type="button" className="btn blue" disabled={pdf} onClick={async()=>{setPdf(true);setNote("Création du PDF…");
         try{const b=await buildPdf(s);setNote("");download(slug(s)+".pdf",b)}catch(e){setNote("Le PDF n’a pas pu être créé.")}setPdf(false)}}>Télécharger en PDF</button>
       <button type="button" className="btn share" onClick={()=>setShare(true)}>Partager</button>
-      {!shared&&<button type="button" className="btn quiet" onClick={onLib}>Ma bibliothèque</button>}
-      <button type="button" className="btn quiet" onClick={onAgain}>{shared?"Créer ma propre histoire":"Créer une autre histoire"}</button>
     </div>
-    <p className="note" role="status">{note}</p>
-    {!shared&&<p className="note" role="status">Enregistrée dans ta bibliothèque.</p>}
+    <div className="links">
+      {!shared&&<button type="button" className="lnk" onClick={onLib}>Ma bibliothèque</button>}
+      <button type="button" className="lnk" onClick={onAgain}>{shared?"Créer ma propre histoire":"Créer une autre histoire"}</button>
+    </div>
+    {note&&<p className="note" role="status">{note}</p>}
   </>);
-  const end=[
-    s.savais_tu&&{label:"Le savais-tu ?",node:<section className="know"><h3>Le savais-tu ?</h3><p>{s.savais_tu}</p></section>},
-    s.quiz&&{label:"Petit quiz",node:<Quiz q={s.quiz}/>},
-    {label:"Fin",node:actions}].filter(Boolean);
+  const end=[{label:"Fin",node:finale}];
   return (<>
     <Reader scenes={s.scenes} animate={anim} label={s.titre} cover={cover} end={end}
       renderFig={k=><div className="fig"><img src={svgUri(sceneSvg(s,k))} alt={s.scenes[k].image||"Illustration de la scène "+(k+1)} width="400" height="260"/></div>}
@@ -264,9 +263,10 @@ function Story({s,onLib,onAgain,shared,anim}){
 function Quiz({q}){
   const [pick,setPick]=useState(-1);
   return (<section className="quiz"><h3>Petit quiz</h3><p className="q">{q.question}</p>
-    <div className="choices">{q.choix.map((c,i)=>
-      <button key={i} type="button" className={"choice"+(pick>=0?(i===q.bonne?" ok":i===pick?" ko":""):"")} disabled={pick>=0} onClick={()=>setPick(i)}>{c}</button>)}</div>
-    <p className="fb" role="status">{pick<0?"":(pick===q.bonne?"Bravo, c’est ça ! ":"Pas tout à fait. La bonne réponse : "+q.choix[q.bonne]+". ")+(pick<0?"":q.explication||"")}</p></section>);
+    {pick<0?<div className="choices">{q.choix.map((c,i)=>
+      <button key={i} type="button" className="choice" onClick={()=>setPick(i)}>{c}</button>)}</div>
+    :<div className="choices"><div className="choice ok">{q.choix[q.bonne]}</div></div>}
+    <p className="fb" role="status">{pick<0?"":(pick===q.bonne?"Bravo, c’est ça ! ":"Pas tout à fait, c’était la réponse ci-dessus. ")+(q.explication||"")}</p></section>);
 }
 
 function Library({lib,onOpen,onDelete,onCreate}){

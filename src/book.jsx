@@ -98,7 +98,7 @@ export function Reader({scenes,cover,end,animate,label,renderFig,chip}){
   function render(p,i){
     if(!p)return null;
     if(p.type==="cover")return <div className="rd-page cv">{cover}</div>;
-    if(p.type==="end")return <div className="rd-page en">{end[p.j].node}</div>;
+    if(p.type==="end")return <div className="rd-page en"><Fit>{end[p.j].node}</Fit></div>;
     const sc=scenes[p.k];
     return (<div className={"rd-page sc"+(p.wide?" wide":"")}>
       {p.img&&renderFig(p.k)}
@@ -126,4 +126,21 @@ export function Reader({scenes,cover,end,animate,label,renderFig,chip}){
       <button type="button" className="pg next" onClick={next} disabled={cur>=n-1||!!flip} aria-label="Page suivante">›</button>
     </div>
   </section>);
+}
+
+/* Réduit légèrement le contenu de la page de fin s'il dépasse l'écran */
+function Fit({children}){
+  const r=useRef(null);
+  useLayoutEffect(()=>{
+    const el=r.current;if(!el)return;const box=el.parentElement;
+    const fit=()=>{el.style.zoom=1;const cs=getComputedStyle(box);
+      const avail=box.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
+      const need=el.scrollHeight;const z=need>avail?Math.max(.72,Math.floor(avail/need*100)/100):1;
+      el.style.zoom=z};
+    fit();const ro=new ResizeObserver(()=>requestAnimationFrame(fit));ro.observe(box);
+    const mo=new MutationObserver(fit);mo.observe(el,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["class"]});
+    document.fonts&&document.fonts.ready.then(fit);
+    return()=>{ro.disconnect();mo.disconnect()};
+  },[]);
+  return <div className="fit" ref={r}>{children}</div>;
 }

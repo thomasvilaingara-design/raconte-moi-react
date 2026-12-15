@@ -4,7 +4,7 @@ import {sceneSvg,svgUri,buildPdf,buildTxt,buildHtml,slug} from "./export.js";
 import {Kit} from "./kit.js";
 import {findCandidates,getRow,getLight,prepareStory,getBySlug} from "./catalog.js";
 import {ShareDialog,readShareParams} from "./share.jsx";
-import {Book} from "./book.jsx";
+import {Reader} from "./book.jsx";
 import {loadSettings,saveSettings,applySettings} from "./settings.js";
 import {loadLib,addLib,delLib,loadSeen,markSeen} from "./store.js";
 
@@ -230,21 +230,15 @@ function Story({s,onLib,onAgain,shared,anim}){
   const [pdf,setPdf]=useState(false);
   const [share,setShare]=useState(false);
   const total=s.scenes.length;
-  const [done,setDone]=useState(total<=1);
-  return (<>
+  useEffect(()=>{document.body.classList.add("reading");return()=>document.body.classList.remove("reading")},[]);
+  const cover=(<>
     {shared&&<div className="shared-banner">Une histoire partagée avec toi · Millefable</div>}
     <header className="cover"><Deco/><h2>{s.titre}</h2>
-      <div className="tags">{[s.prenom?"Avec "+s.prenom:"",s.age,s.duree,s.theme,s.notion?"Tu vas découvrir : "+s.notion:""].filter(Boolean).map((t,i)=><span key={i}>{t}</span>)}</div></header>
-    <Book animate={anim} label={s.titre} onEnd={()=>setDone(true)} pages={s.scenes.map((sc,k)=>
-      <div className="scene" key={k}>
-        <div className="fig"><img src={svgUri(sceneSvg(s,k))} alt={sc.image||"Illustration de la scène "+(k+1)} width="400" height="260"/></div>
-        <span className="chip" style={{"--c":CHIPS[k%CHIPS.length]}}>Scène {k+1} sur {total}</span>
-        <div className="text">{sc.texte.map((p,i)=><p key={i}>{p}</p>)}</div>
-        {k===total-1&&<div className="end">Fin</div>}
-      </div>)}/>
-    {done&&<>
-    {s.savais_tu&&<section className="know"><h3>Le savais-tu ?</h3><p>{s.savais_tu}</p></section>}
-    {s.quiz&&<Quiz q={s.quiz}/>}
+      <div className="tags">{[s.prenom?"Avec "+s.prenom:"",s.age,s.duree,s.theme,s.notion?"Tu vas découvrir : "+s.notion:""].filter(Boolean).map((t,i)=><span key={i}>{t}</span>)}</div>
+      <p className="cv-go">Tourne la page pour commencer ›</p></header>
+  </>);
+  const actions=(<>
+    <div className="end">Fin</div>
     <div className="actions">
       <button type="button" className="btn blue" disabled={pdf} onClick={async()=>{setPdf(true);setNote("Création du PDF…");
         try{const b=await buildPdf(s);setNote("");download(slug(s)+".pdf",b)}catch(e){setNote("Le PDF n’a pas pu être créé.")}setPdf(false)}}>Télécharger en PDF</button>
@@ -254,7 +248,15 @@ function Story({s,onLib,onAgain,shared,anim}){
     </div>
     <p className="note" role="status">{note}</p>
     {!shared&&<p className="note" role="status">Enregistrée dans ta bibliothèque.</p>}
-    </>}
+  </>);
+  const end=[
+    s.savais_tu&&{label:"Le savais-tu ?",node:<section className="know"><h3>Le savais-tu ?</h3><p>{s.savais_tu}</p></section>},
+    s.quiz&&{label:"Petit quiz",node:<Quiz q={s.quiz}/>},
+    {label:"Fin",node:actions}].filter(Boolean);
+  return (<>
+    <Reader scenes={s.scenes} animate={anim} label={s.titre} cover={cover} end={end}
+      renderFig={k=><div className="fig"><img src={svgUri(sceneSvg(s,k))} alt={s.scenes[k].image||"Illustration de la scène "+(k+1)} width="400" height="260"/></div>}
+      chip={k=><span className="chip" style={{"--c":CHIPS[k%CHIPS.length]}}>Scène {k+1} sur {total}</span>}/>
     {share&&<ShareDialog s={s} onClose={()=>setShare(false)}/>}
   </>);
 }

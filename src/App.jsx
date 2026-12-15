@@ -1,5 +1,6 @@
-import React,{useState,useEffect,useRef,useCallback} from "react";
+import React,{useState,useEffect,useRef,useCallback,useMemo} from "react";
 import {THEMES,THEME_ART,AGES,DUREES,STEPS,KEYS,CHIPS,PHRASES,SHAPES,DECO,FALLBACK_SVG} from "./data.js";
+import {coverTheme,motifSvg} from "./cover.js";
 import {sceneSvg,svgUri,buildPdf,buildTxt,buildHtml,slug} from "./export.js";
 import {Kit} from "./kit.js";
 import {findCandidates,getRow,getLight,prepareStory,getBySlug} from "./catalog.js";
@@ -232,10 +233,17 @@ function Story({s,onLib,onAgain,shared,anim}){
   const [share,setShare]=useState(false);
   const total=s.scenes.length;
   useEffect(()=>{document.body.classList.add("reading");return()=>document.body.classList.remove("reading")},[]);
+  const cvt=useMemo(()=>coverTheme(s,s.scenes[0]&&sceneSvg(s,0)),[s]);
   const cover=(<>
     {shared&&<div className="shared-banner">Une histoire partagée avec toi · Millefable</div>}
-    <header className="cover"><Deco/><h2>{s.titre}</h2>
-      <div className="tags">{[s.prenom?"Avec "+s.prenom:"",s.age,s.duree,s.theme,s.notion?"Tu vas découvrir : "+s.notion:""].filter(Boolean).map((t,i)=><span key={i}>{t}</span>)}</div>
+    <header className="cover cv-front" style={cvt}>
+      <span style={{display:"contents"}} dangerouslySetInnerHTML={{__html:motifSvg(cvt.motif,cvt.seed)}}/>
+      <div className="cv-frame" aria-hidden="true"/>
+      <div className="tags cv-top">{[s.age,s.duree,s.theme].filter(Boolean).map((t,i)=><span key={i}>{t}</span>)}</div>
+      <div className="cv-art"><img src={svgUri(sceneSvg(s,0))} alt="" width="400" height="260"/></div>
+      <h2>{s.titre}</h2>
+      <div className="tags cv-sub">{[s.prenom?"Avec "+s.prenom:"",s.notion?"Tu vas découvrir : "+s.notion:""].filter(Boolean).map((t,i)=><span key={i}>{t}</span>)}</div>
+      <div className="cv-pub"><svg viewBox="0 0 40 40" width="26" height="26" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="none" stroke="currentColor" strokeWidth="2"/><path d="M8 27V13l6 5 6-8 6 8 6-5v14z" fill="currentColor"/></svg><span>Millefable</span></div>
       <p className="cv-go">Tourne la page pour commencer ›</p></header>
   </>);
   const finale=(<>

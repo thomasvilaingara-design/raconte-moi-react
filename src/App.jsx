@@ -285,6 +285,7 @@ function Library({lib,onOpen,onDelete,onCreate}){
   const [thumbs,setThumbs]=useState({});
   const [confirm,setConfirm]=useState(null);
   const [loaded,setLoaded]=useState(false);
+  const [filtre,setFiltre]=useState("Toutes");
   useEffect(()=>{
     let off=false;
     (async()=>{
@@ -297,11 +298,18 @@ function Library({lib,onOpen,onDelete,onCreate}){
   const items=lib.map(x=>({...x,row:thumbs[x.storyId]})).concat(builtin.map(b=>({key:b.id,builtin:true,...b})));
   items.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
   const n=items.length;
+  const ageOf=it=>it.builtin?it.age:it.row?it.row.age_group+" ans":null;
+  const nb=a=>a==="Toutes"?n:items.filter(it=>ageOf(it)===a).length;
+  const shown=filtre==="Toutes"?items:items.filter(it=>ageOf(it)===filtre);
+  const chipStyle=on=>({minHeight:44,padding:"8px 16px",borderRadius:999,border:"2px solid #1B1A3F",background:on?"#1B1A3F":"#fff",color:on?"#fff":"#1B1A3F",font:"inherit",fontWeight:700,cursor:"pointer"});
   return (<>
     <header className="hero"><Deco/><h2 className="q">Ma bibliothèque</h2>
       <p className="hint">{n===0?"Tes histoires apparaîtront ici.":n===1?"1 histoire enregistrée.":n+" histoires enregistrées."}</p></header>
+    {!!n&&<div role="group" aria-label="Filtrer par tranche d’âge" style={{display:"flex",flexWrap:"wrap",gap:8,margin:"4px 0 16px"}}>
+      {["Toutes",...AGES].map(a=><button key={a} type="button" aria-pressed={filtre===a} style={chipStyle(filtre===a)} onClick={()=>setFiltre(a)}>{a==="Toutes"?"Toutes":a} <small>({nb(a)})</small></button>)}</div>}
     {!n?<div className="empty"><p>Aucune histoire pour l’instant.</p><button className="btn" type="button" onClick={onCreate}>Créer une histoire</button></div>:
-    <div className="shelf">{items.map(it=>{
+    !shown.length?<div className="empty"><p>Aucune histoire dans cette tranche d’âge.</p><button className="btn" type="button" onClick={()=>setFiltre("Toutes")}>Voir toutes les histoires</button></div>:
+    <div className="shelf">{shown.map(it=>{
       const title=it.builtin?it.titre:(it.row?it.row.title.split("{prenom}").join(it.prenom):"Une histoire");
       const svg=it.builtin?thumbOf(it):it.row?thumbOf(it.row):FALLBACK_SVG;
       const meta=[it.prenom?"Avec "+it.prenom:"",it.builtin?it.age:it.row&&it.row.age_group+" ans",it.builtin?it.duree:it.row&&it.row.duration_min+" minutes"].filter(Boolean).join(" · ");

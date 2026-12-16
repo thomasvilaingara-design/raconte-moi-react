@@ -147,3 +147,8 @@ body:has(.progress) .tile{height:76px;min-height:76px;box-sizing:border-box}
   body:has(.progress) .tile svg.art{width:58px!important;height:58px!important}
 }
 .go-fwd .tile,.go-back .tile{animation:fadeIn .4s ease both;animation-delay:calc(.05s + var(--i,0) * 30ms)}
+
+/* Histoire partagée : le bandeau est posé sur la couverture, qui garde les dimensions des pages */
+.rd-page.cv{position:absolute}
+.rd-page.cv .shared-banner{position:absolute;top:12px;left:16px;right:16px;z-index:3;padding:8px 12px;font-size:.9rem;border-radius:14px;box-shadow:0 3px 10px rgba(0,0,0,.2)}
+.rd-page.cv:has(.shared-banner) .cover{padding-top:64px}

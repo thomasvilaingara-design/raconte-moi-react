@@ -286,6 +286,14 @@ function Library({lib,onOpen,onDelete,onCreate}){
   const [confirm,setConfirm]=useState(null);
   const [loaded,setLoaded]=useState(false);
   const [filtre,setFiltre]=useState("Toutes");
+  const barRef=useRef(null);
+  const [bleed,setBleed]=useState({l:0,w:0});
+  useEffect(()=>{
+    const el=barRef.current; if(!el) return;
+    const fit=()=>{const par=el.parentElement; if(!par) return; const r=par.getBoundingClientRect(); const w=document.documentElement.clientWidth; setBleed(b=>{const l=-Math.round(r.left+parseFloat(getComputedStyle(par).paddingLeft||0)); return b.l===l&&b.w===w?b:{l,w};});};
+    fit(); window.addEventListener("resize",fit); window.addEventListener("orientationchange",fit);
+    return()=>{window.removeEventListener("resize",fit);window.removeEventListener("orientationchange",fit);};
+  });
   useEffect(()=>{
     let off=false;
     (async()=>{
@@ -305,7 +313,7 @@ function Library({lib,onOpen,onDelete,onCreate}){
   return (<>
     <header className="hero"><Deco/><h2 className="q">Ma bibliothèque</h2>
       <p className="hint">{n===0?"Tes histoires apparaîtront ici.":n===1?"1 histoire enregistrée.":n+" histoires enregistrées."}</p></header>
-    {!!n&&<div role="group" aria-label="Filtrer par tranche d’âge" style={{display:"flex",flexWrap:"nowrap",gap:8,margin:"0 0 0 calc(50% - 50vw)",width:"100vw",boxSizing:"border-box",padding:"20px 16px",overflowX:"auto",overflowY:"hidden",WebkitOverflowScrolling:"touch",scrollbarWidth:"none"}}>
+    {!!n&&<div ref={barRef} role="group" aria-label="Filtrer par tranche d’âge" style={{display:"flex",flexWrap:"nowrap",gap:8,margin:bleed.w?`0 0 0 ${bleed.l}px`:"0 0 0 calc(50% - 50vw)",width:bleed.w?bleed.w+"px":"100vw",maxWidth:"none",flex:"0 0 auto",boxSizing:"border-box",padding:"20px 16px",overflowX:"auto",overflowY:"hidden",WebkitOverflowScrolling:"touch",scrollbarWidth:"none"}}>
       {["Toutes",...AGES].map(a=><button key={a} type="button" aria-pressed={filtre===a} style={chipStyle(filtre===a)} onClick={()=>setFiltre(a)}>{a==="Toutes"?"Toutes":a} <small>({nb(a)})</small></button>)}</div>}
     {!n?<div className="empty"><p>Aucune histoire pour l’instant.</p><button className="btn" type="button" onClick={onCreate}>Créer une histoire</button></div>:
     !shown.length?<div className="empty"><p>Aucune histoire dans cette tranche d’âge.</p><button className="btn" type="button" onClick={()=>setFiltre("Toutes")}>Voir toutes les histoires</button></div>:

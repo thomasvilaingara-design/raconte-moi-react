@@ -305,7 +305,7 @@ function Library({lib,onOpen,onDelete,onCreate}){
   return (<>
     <header className="hero"><Deco/><h2 className="q">Ma bibliothèque</h2>
       <p className="hint">{n===0?"Tes histoires apparaîtront ici.":n===1?"1 histoire enregistrée.":n+" histoires enregistrées."}</p></header>
-    {!!n&&<div role="group" aria-label="Filtrer par tranche d’âge" style={{display:"flex",flexWrap:"nowrap",gap:8,margin:"0",padding:"20px 2px 20px",overflowX:"auto",overflowY:"hidden",WebkitOverflowScrolling:"touch",scrollbarWidth:"none"}}>
+    {!!n&&<div role="group" aria-label="Filtrer par tranche d’âge" style={{display:"flex",flexWrap:"nowrap",gap:8,margin:"0 0 0 calc(50% - 50vw)",width:"100vw",boxSizing:"border-box",padding:"20px 16px",overflowX:"auto",overflowY:"hidden",WebkitOverflowScrolling:"touch",scrollbarWidth:"none"}}>
       {["Toutes",...AGES].map(a=><button key={a} type="button" aria-pressed={filtre===a} style={chipStyle(filtre===a)} onClick={()=>setFiltre(a)}>{a==="Toutes"?"Toutes":a} <small>({nb(a)})</small></button>)}</div>}
     {!n?<div className="empty"><p>Aucune histoire pour l’instant.</p><button className="btn" type="button" onClick={onCreate}>Créer une histoire</button></div>:
     !shown.length?<div className="empty"><p>Aucune histoire dans cette tranche d’âge.</p><button className="btn" type="button" onClick={()=>setFiltre("Toutes")}>Voir toutes les histoires</button></div>:

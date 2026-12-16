@@ -301,11 +301,11 @@ function Library({lib,onOpen,onDelete,onCreate}){
   const ageOf=it=>it.builtin?it.age:it.row?it.row.age_group+" ans":null;
   const nb=a=>a==="Toutes"?n:items.filter(it=>ageOf(it)===a).length;
   const shown=filtre==="Toutes"?items:items.filter(it=>ageOf(it)===filtre);
-  const chipStyle=on=>({minHeight:44,padding:"8px 16px",borderRadius:999,border:"2px solid #1B1A3F",background:on?"#1B1A3F":"#fff",color:on?"#fff":"#1B1A3F",font:"inherit",fontWeight:700,cursor:"pointer"});
+  const chipStyle=on=>({minHeight:44,padding:"8px 16px",borderRadius:999,border:"2px solid #1B1A3F",background:on?"#1B1A3F":"#fff",color:on?"#fff":"#1B1A3F",font:"inherit",fontWeight:700,cursor:"pointer",flex:"0 0 auto",whiteSpace:"nowrap"});
   return (<>
     <header className="hero"><Deco/><h2 className="q">Ma bibliothèque</h2>
       <p className="hint">{n===0?"Tes histoires apparaîtront ici.":n===1?"1 histoire enregistrée.":n+" histoires enregistrées."}</p></header>
-    {!!n&&<div role="group" aria-label="Filtrer par tranche d’âge" style={{display:"flex",flexWrap:"wrap",gap:8,margin:"4px 0 16px"}}>
+    {!!n&&<div role="group" aria-label="Filtrer par tranche d’âge" style={{display:"flex",flexWrap:"nowrap",gap:8,margin:"4px 0 16px",overflowX:"auto",overflowY:"hidden",WebkitOverflowScrolling:"touch",scrollbarWidth:"none",paddingBottom:4}}>
       {["Toutes",...AGES].map(a=><button key={a} type="button" aria-pressed={filtre===a} style={chipStyle(filtre===a)} onClick={()=>setFiltre(a)}>{a==="Toutes"?"Toutes":a} <small>({nb(a)})</small></button>)}</div>}
     {!n?<div className="empty"><p>Aucune histoire pour l’instant.</p><button className="btn" type="button" onClick={onCreate}>Créer une histoire</button></div>:
     !shown.length?<div className="empty"><p>Aucune histoire dans cette tranche d’âge.</p><button className="btn" type="button" onClick={()=>setFiltre("Toutes")}>Voir toutes les histoires</button></div>:

@@ -5,7 +5,7 @@ export const THEMES=[
   {n:"Châteaux et chevaliers",c:"#FF7FB0"},{n:"Sous la mer",c:"#5AC8FF"},
   {n:"Super-héros",c:"#FF6B6B"},{n:"Princes et princesses",c:"#F5B942"}
 ];
-export const AGES=["3-4 ans","5-6 ans","7-9 ans","10-12 ans"];
+export const AGES=["3-4 ans","5-6 ans","7-9 ans"];
 export const DUREES=[
   {n:"2 minutes",mots:450,scenes:4,d:"Une courte histoire, 4 dessins"},
   {n:"5 minutes",mots:1000,scenes:6,d:"Le bon format du soir, 6 dessins"},

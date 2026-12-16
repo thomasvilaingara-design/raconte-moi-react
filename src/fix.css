@@ -1,6 +1,5 @@
 html{overflow-x:hidden}
 body{overflow-x:clip;max-width:100%}
-#app{overflow-x:clip}
 body:has(.progress) .tiles,body:has(.progress) .list{overflow-x:hidden;padding-inline:6px;margin-inline:-6px}
 body:has(.progress) .tile:hover{transform:none}
 @media (hover:none){.tile:hover,.btn:hover{transform:none}}
